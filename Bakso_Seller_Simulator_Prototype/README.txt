@@ -1,25 +1,29 @@
-BAKSO SELLER SIMULATOR - PROTOTYPE 0.1
+BAKSO SELLER SIMULATOR - PROTOTYPE 0.2
 
-ISI FOLDER
-- BaksoSellerSimulator.nvgt : source code prototipe
-- assets/                  : 12 efek suara MP3
+FITUR
+- Siklus jualan: masak, panggil pelanggan, lihat pesanan, dan layani pelanggan.
+- Ekonomi rupiah, pemasukan, penjualan harian, dan upah pegawai.
+- Persediaan bakso, mi, kuah, serta porsi matang.
+- Belanja bahan baku dan peningkatan peralatan.
+- Rekrut dan kelola pegawai.
+- Status usaha dan penyimpanan/pemuatan permainan.
+- Efek suara MP3 dan seluruh status diumumkan melalui screen reader.
+- Permainan tanpa akhir dengan pergantian hari.
 
 KONTROL
-- Panah Atas    : pilihan sebelumnya
-- Panah Bawah   : pilihan berikutnya
-- Enter         : pilih menu
-- B              : buka menu belanja
-- Escape        : kembali dari submenu atau keluar dari game
+- Panah Atas/Bawah: pindah pilihan.
+- Enter: pilih/jalankan aksi.
+- B: buka menu belanja.
+- Escape: kembali; dari menu utama keluar.
 
-CARA MENJALANKAN
-1. Pastikan NVGT sudah terpasang.
-2. Ekstrak seluruh folder proyek ke satu lokasi.
-3. Jalankan file BaksoSellerSimulator.nvgt menggunakan NVGT.
-4. Jangan memindahkan folder assets dari sebelah file .nvgt.
+MENJALANKAN
+1. Pastikan NVGT terpasang.
+2. Ekstrak seluruh folder proyek.
+3. Jalankan BaksoSellerSimulator.nvgt dengan NVGT.
+4. Pertahankan folder assets di samping file source.
 
-CATATAN
-Ini masih prototipe fondasi menu. Sistem jualan, pelanggan, memasak,
-ekonomi, persediaan, dan penyimpanan game belum dibuat.
+PENYIMPANAN
+File bakso_save.dat dibuat di working directory game. Gunakan menu Simpan permainan dan Muat permainan.
 
-Jika NVGT menampilkan error saat menjalankan file, kirim teks error
-lengkapnya agar kode bisa disesuaikan dengan versi NVGT yang terpasang.
+CATATAN PENGEMBANGAN
+Ini adalah prototype 0.2 dan belum dikompilasi atau diuji pada instalasi NVGT pengguna. Jalankan source dan kirimkan teks error lengkap bila NVGT melaporkan masalah. Fitur pelanggan saat ini berbasis giliran manual, bukan simulasi waktu otomatis.
