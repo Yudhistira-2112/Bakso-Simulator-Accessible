@@ -1,0 +1,170 @@
+// Bakso Seller Simulator - Prototype 0.1
+// Engine: NonVisual Gaming Toolkit (NVGT)
+// Audio-first and keyboard-accessible prototype.
+
+sound navigation_sfx;
+sound selection_sfx;
+
+int main_selection = 0;
+int shop_selection = 0;
+bool in_shop = false;
+bool running = true;
+
+string main_item_name(int index) {
+    switch (index) {
+        case 0: return "Mulai jualan";
+        case 1: return "Informasi usaha";
+        case 2: return "Pengaturan";
+        case 3: return "Keluar";
+    }
+    return "Pilihan tidak dikenal";
+}
+
+string shop_item_name(int index) {
+    switch (index) {
+        case 0: return "Beli bahan baku";
+        case 1: return "Beli peralatan";
+        case 2: return "Lihat persediaan";
+        case 3: return "Kembali ke menu utama";
+    }
+    return "Pilihan tidak dikenal";
+}
+
+void announce_main_selection() {
+    screen_reader_output(main_item_name(main_selection), true);
+}
+
+void announce_shop_selection() {
+    screen_reader_output(shop_item_name(shop_selection), true);
+}
+
+void play_navigation_sound() {
+    if (navigation_sfx.active) {
+        navigation_sfx.stop();
+        navigation_sfx.play();
+    }
+}
+
+void play_selection_sound() {
+    if (selection_sfx.active) {
+        selection_sfx.stop();
+        selection_sfx.play();
+    }
+}
+
+void open_shop() {
+    in_shop = true;
+    shop_selection = 0;
+    screen_reader_output("Menu belanja. Gunakan panah atas dan bawah untuk memilih. Tekan Escape untuk kembali. " + shop_item_name(shop_selection), true);
+}
+
+void handle_main_enter() {
+    play_selection_sound();
+    switch (main_selection) {
+        case 0:
+            screen_reader_output("Persiapan mulai jualan. Sistem memasak dan melayani pelanggan akan ditambahkan pada tahap berikutnya.", true);
+            break;
+        case 1:
+            screen_reader_output("Bakso Seller Simulator. Simulasi usaha bakso tanpa akhir. Uang menggunakan rupiah.", true);
+            break;
+        case 2:
+            screen_reader_output("Pengaturan belum tersedia pada prototipe ini.", true);
+            break;
+        case 3:
+            screen_reader_output("Terima kasih sudah bermain. Sampai jumpa.", true);
+            running = false;
+            break;
+    }
+}
+
+void handle_shop_enter() {
+    play_selection_sound();
+    switch (shop_selection) {
+        case 0:
+            screen_reader_output("Belanja bahan baku akan tersedia setelah sistem ekonomi dibuat.", true);
+            break;
+        case 1:
+            screen_reader_output("Belanja peralatan akan tersedia setelah sistem toko dibuat.", true);
+            break;
+        case 2:
+            screen_reader_output("Sistem persediaan belum tersedia.", true);
+            break;
+        case 3:
+            in_shop = false;
+            screen_reader_output("Kembali ke menu utama. " + main_item_name(main_selection), true);
+            break;
+    }
+}
+
+void main() {
+    show_window("Bakso Seller Simulator - Prototype 0.1");
+    wait(50);
+
+    // Load only the two short interface sounds for this first prototype.
+    // The remaining MP3 assets stay in the assets folder for later systems.
+    bool navigation_loaded = navigation_sfx.load("assets/menu.mp3");
+    bool selection_loaded = selection_sfx.load("assets/select.mp3");
+
+    screen_reader_output("Selamat datang di Bakso Seller Simulator. Prototipe 0.1. Gunakan panah atas dan bawah untuk memilih menu, Enter untuk membuka pilihan, tombol B untuk belanja, dan Escape untuk kembali atau keluar.", true);
+    wait(1200);
+    announce_main_selection();
+
+    while (running) {
+        wait(5);
+
+        if (key_pressed(KEY_ESCAPE)) {
+            if (in_shop) {
+                in_shop = false;
+                screen_reader_output("Kembali ke menu utama. " + main_item_name(main_selection), true);
+            } else {
+                screen_reader_output("Keluar dari permainan.", true);
+                running = false;
+            }
+            continue;
+        }
+
+        if (key_pressed(KEY_B)) {
+            if (!in_shop) open_shop();
+            else screen_reader_output("Kamu sedang berada di menu belanja.", true);
+            continue;
+        }
+
+        if (key_pressed(KEY_UP)) {
+            if (in_shop) {
+                shop_selection--;
+                if (shop_selection < 0) shop_selection = 3;
+                play_navigation_sound();
+                announce_shop_selection();
+            } else {
+                main_selection--;
+                if (main_selection < 0) main_selection = 3;
+                play_navigation_sound();
+                announce_main_selection();
+            }
+            continue;
+        }
+
+        if (key_pressed(KEY_DOWN)) {
+            if (in_shop) {
+                shop_selection++;
+                if (shop_selection > 3) shop_selection = 0;
+                play_navigation_sound();
+                announce_shop_selection();
+            } else {
+                main_selection++;
+                if (main_selection > 3) main_selection = 0;
+                play_navigation_sound();
+                announce_main_selection();
+            }
+            continue;
+        }
+
+        if (key_pressed(KEY_RETURN)) {
+            if (in_shop) handle_shop_enter();
+            else handle_main_enter();
+        }
+    }
+
+    navigation_sfx.close();
+    selection_sfx.close();
+}
