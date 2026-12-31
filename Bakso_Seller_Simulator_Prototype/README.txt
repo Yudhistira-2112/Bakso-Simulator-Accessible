@@ -1,4 +1,4 @@
-BAKSO SELLER SIMULATOR - PROTOTYPE 0.2
+BAKSO SELLER SIMULATOR - PROTOTYPE 0.2.1
 
 FITUR
 - Siklus jualan: masak, panggil pelanggan, lihat pesanan, dan layani pelanggan.
@@ -27,3 +27,7 @@ File bakso_save.dat dibuat di working directory game. Gunakan menu Simpan permai
 
 CATATAN PENGEMBANGAN
 Ini adalah prototype 0.2 dan belum dikompilasi atau diuji pada instalasi NVGT pengguna. Jalankan source dan kirimkan teks error lengkap bila NVGT melaporkan masalah. Fitur pelanggan saat ini berbasis giliran manual, bukan simulasi waktu otomatis.
+
+PERBAIKAN 0.2.1
+- Pemutaran efek suara tidak lagi mengirim objek sound sebagai parameter fungsi.
+- Setiap efek suara diputar langsung melalui objek sound masing-masing.
