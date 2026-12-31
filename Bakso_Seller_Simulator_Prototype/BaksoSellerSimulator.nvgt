@@ -1,3 +1,404 @@
-// Bakso Seller Simulator - Prototype 0.2.1
-// Fixed sound playback: sound objects are no longer passed by value/reference to helper functions.
-// Source code is packaged in the downloadable 0.2.1 ZIP.
+// Bakso Seller Simulator - Prototype 0.2
+// NVGT audio-first business simulation.
+// Controls: Up/Down = navigate, Enter = select, B = shop, Escape = back.
+
+sound s_menu, s_select, s_boiling, s_cooking, s_customer, s_door;
+sound s_eating, s_cash, s_buy, s_staff, s_busy, s_morning;
+bool a_menu, a_select, a_boiling, a_cooking, a_customer, a_door;
+bool a_eating, a_cash, a_buy, a_staff, a_busy, a_morning;
+
+int mode = 0;
+int selection = 0;
+bool running = true;
+bool in_business = false;
+
+int day_number = 1;
+int money = 100000;
+int total_revenue = 0;
+int total_customers = 0;
+int staff_count = 0;
+int equipment_level = 1;
+int cooked_portions = 0;
+int meatball_stock = 10;
+int noodle_stock = 10;
+int broth_stock = 10;
+int customer_order = 0;
+bool customer_waiting = false;
+bool sound_enabled = true;
+int sales_today = 0;
+
+string menu_name(int index) {
+    if (mode == 0) {
+        switch (index) {
+            case 0: return "Mulai atau lanjutkan jualan";
+            case 1: return "Belanja bahan dan peralatan";
+            case 2: return "Kelola pegawai";
+            case 3: return "Tingkatkan usaha";
+            case 4: return "Status dan informasi usaha";
+            case 5: return "Simpan permainan";
+            case 6: return "Muat permainan";
+            case 7: return "Pengaturan suara";
+            case 8: return "Keluar";
+        }
+    } else if (mode == 1) {
+        switch (index) {
+            case 0: return "Lihat pesanan pelanggan";
+            case 1: return "Masak satu porsi bakso";
+            case 2: return "Layani pelanggan";
+            case 3: return "Panggil pelanggan berikutnya";
+            case 4: return "Lihat persediaan";
+            case 5: return "Belanja bahan baku";
+            case 6: return "Akhiri hari kerja";
+            case 7: return "Kembali ke menu utama";
+        }
+    } else if (mode == 2) {
+        switch (index) {
+            case 0: return "Beli bahan baku satu paket, 25 ribu rupiah";
+            case 1: return "Beli peralatan masak, 100 ribu rupiah";
+            case 2: return "Kembali";
+        }
+    } else if (mode == 3) {
+        switch (index) {
+            case 0: return "Rekrut satu pegawai, 150 ribu rupiah";
+            case 1: return "Lihat daftar pegawai";
+            case 2: return "Kembali";
+        }
+    } else if (mode == 4) {
+        switch (index) {
+            case 0: return "Tingkatkan kapasitas masak, 100 ribu rupiah";
+            case 1: return "Lihat tingkat peralatan";
+            case 2: return "Kembali";
+        }
+    } else if (mode == 5) {
+        switch (index) {
+            case 0: return sound_enabled ? "Matikan efek suara" : "Nyalakan efek suara";
+            case 1: return "Kembali";
+        }
+    }
+    return "Pilihan tidak tersedia";
+}
+
+int menu_count() {
+    if (mode == 0) return 9;
+    if (mode == 1) return 8;
+    if (mode == 2) return 3;
+    if (mode == 3) return 3;
+    if (mode == 4) return 3;
+    if (mode == 5) return 2;
+    return 1;
+}
+
+void say(string message) {
+    screen_reader_output(message, true);
+}
+
+void play_sound(int sound_id) {
+    if (!sound_enabled) return;
+    switch (sound_id) {
+        case 0: if (a_menu) { s_menu.stop(); s_menu.play(); } break;
+        case 1: if (a_select) { s_select.stop(); s_select.play(); } break;
+        case 2: if (a_boiling) { s_boiling.stop(); s_boiling.play(); } break;
+        case 3: if (a_cooking) { s_cooking.stop(); s_cooking.play(); } break;
+        case 4: if (a_customer) { s_customer.stop(); s_customer.play(); } break;
+        case 5: if (a_door) { s_door.stop(); s_door.play(); } break;
+        case 6: if (a_eating) { s_eating.stop(); s_eating.play(); } break;
+        case 7: if (a_cash) { s_cash.stop(); s_cash.play(); } break;
+        case 8: if (a_buy) { s_buy.stop(); s_buy.play(); } break;
+        case 9: if (a_staff) { s_staff.stop(); s_staff.play(); } break;
+        case 10: if (a_busy) { s_busy.stop(); s_busy.play(); } break;
+        case 11: if (a_morning) { s_morning.stop(); s_morning.play(); } break;
+    }
+}
+
+void announce_menu() {
+    say(menu_name(selection) + ". Pilihan " + (selection + 1) + " dari " + menu_count() + ".");
+}
+
+void show_inventory() {
+    say("Persediaan saat ini. Bakso mentah " + meatball_stock + ". Mi " + noodle_stock + ". Kuah " + broth_stock + ". Porsi matang " + cooked_portions + ".");
+}
+
+void show_business_status() {
+    say("Status usaha. Hari ke " + day_number + ". Uang " + money + " rupiah. Total pemasukan " + total_revenue + " rupiah. Pelanggan terlayani " + total_customers + ". Pegawai " + staff_count + ". Tingkat peralatan " + equipment_level + ". Penjualan hari ini " + sales_today + " rupiah.");
+}
+
+void save_game() {
+    file save_file;
+    if (!save_file.open("bakso_save.dat", "wb")) {
+        say("Gagal membuka file penyimpanan.");
+        return;
+    }
+    save_file.write_int(20261231);
+    save_file.write_int(day_number);
+    save_file.write_int(money);
+    save_file.write_int(total_revenue);
+    save_file.write_int(total_customers);
+    save_file.write_int(staff_count);
+    save_file.write_int(equipment_level);
+    save_file.write_int(cooked_portions);
+    save_file.write_int(meatball_stock);
+    save_file.write_int(noodle_stock);
+    save_file.write_int(broth_stock);
+    save_file.write_int(sales_today);
+    save_file.close();
+    say("Permainan berhasil disimpan ke file bakso_save.dat.");
+}
+
+void load_game() {
+    file save_file;
+    if (!save_file.open("bakso_save.dat", "rb")) {
+        say("File simpanan belum ditemukan. Mulai permainan baru.");
+        return;
+    }
+    int signature = save_file.read_int();
+    if (signature != 20261231) {
+        save_file.close();
+        say("Format file simpanan tidak dikenali.");
+        return;
+    }
+    day_number = save_file.read_int();
+    money = save_file.read_int();
+    total_revenue = save_file.read_int();
+    total_customers = save_file.read_int();
+    staff_count = save_file.read_int();
+    equipment_level = save_file.read_int();
+    cooked_portions = save_file.read_int();
+    meatball_stock = save_file.read_int();
+    noodle_stock = save_file.read_int();
+    broth_stock = save_file.read_int();
+    sales_today = save_file.read_int();
+    save_file.close();
+    customer_waiting = false;
+    customer_order = 0;
+    in_business = true;
+    say("Permainan berhasil dimuat. Hari ke " + day_number + ". Uang " + money + " rupiah.");
+}
+
+void start_business() {
+    in_business = true;
+    mode = 1;
+    selection = 0;
+    play_sound(11);
+    say("Warung bakso dibuka. Hari ke " + day_number + ". Uang tersedia " + money + " rupiah. Stok awal siap digunakan. Pilih masak satu porsi untuk mulai berjualan.");
+    announce_menu();
+}
+
+void cook_one_portion() {
+    if (meatball_stock < 1 || noodle_stock < 1 || broth_stock < 1) {
+        say("Bahan tidak cukup. Beli bahan baku terlebih dahulu.");
+        play_sound(10);
+        return;
+    }
+    meatball_stock--;
+    noodle_stock--;
+    broth_stock--;
+    cooked_portions++;
+    play_sound(2);
+    play_sound(3);
+    say("Satu porsi bakso selesai dimasak. Jumlah porsi siap jual " + cooked_portions + ".");
+}
+
+void call_customer() {
+    if (customer_waiting) {
+        say("Masih ada pelanggan yang menunggu pesanan.");
+        return;
+    }
+    customer_waiting = true;
+    customer_order = 1 + (total_customers % 3);
+    play_sound(5);
+    play_sound(4);
+    say("Pelanggan datang. Pelanggan memesan " + customer_order + " porsi bakso. Tekan Enter pada Layani pelanggan setelah pesanan siap.");
+}
+
+void serve_customer() {
+    if (!customer_waiting) {
+        say("Belum ada pelanggan. Panggil pelanggan berikutnya terlebih dahulu.");
+        return;
+    }
+    if (cooked_portions < customer_order) {
+        say("Porsi matang belum cukup. Pesanan membutuhkan " + customer_order + " porsi, sedangkan yang siap hanya " + cooked_portions + ".");
+        play_sound(10);
+        return;
+    }
+    cooked_portions -= customer_order;
+    int income = customer_order * 20000;
+    money += income;
+    total_revenue += income;
+    sales_today += income;
+    total_customers++;
+    customer_waiting = false;
+    customer_order = 0;
+    play_sound(6);
+    play_sound(7);
+    say("Pesanan berhasil disajikan. Pemasukan " + income + " rupiah. Uang sekarang " + money + " rupiah. Total pelanggan " + total_customers + ".");
+}
+
+void buy_ingredients() {
+    if (money < 25000) {
+        say("Uang tidak cukup. Satu paket bahan baku berharga 25 ribu rupiah.");
+        return;
+    }
+    money -= 25000;
+    meatball_stock += 10;
+    noodle_stock += 10;
+    broth_stock += 10;
+    play_sound(8);
+    say("Berhasil membeli satu paket bahan baku. Stok bakso, mi, dan kuah masing-masing bertambah sepuluh. Sisa uang " + money + " rupiah.");
+}
+
+void buy_equipment() {
+    if (money < 100000) {
+        say("Uang tidak cukup. Peralatan berharga 100 ribu rupiah.");
+        return;
+    }
+    money -= 100000;
+    equipment_level++;
+    play_sound(8);
+    say("Peralatan berhasil ditingkatkan. Tingkat peralatan sekarang " + equipment_level + ". Waktu persiapan memasak menjadi lebih efisien.");
+}
+
+void recruit_staff() {
+    if (money < 150000) {
+        say("Uang tidak cukup. Biaya merekrut satu pegawai adalah 150 ribu rupiah.");
+        return;
+    }
+    money -= 150000;
+    staff_count++;
+    play_sound(9);
+    say("Pegawai baru berhasil direkrut. Jumlah pegawai sekarang " + staff_count + ". Upah lima ribu rupiah per pegawai akan dibayar saat hari berakhir.");
+}
+
+void upgrade_equipment() {
+    buy_equipment();
+}
+
+void finish_day() {
+    if (customer_waiting) {
+        say("Selesaikan pesanan pelanggan yang masih menunggu sebelum mengakhiri hari.");
+        return;
+    }
+    int wages = staff_count * 5000;
+    if (money < wages) {
+        say("Uang tidak cukup untuk membayar seluruh upah pegawai. Kurangi pegawai atau tambah pemasukan sebelum menutup hari.");
+        return;
+    }
+    money -= wages;
+    say("Hari kerja selesai. Penjualan hari ini " + sales_today + " rupiah. Upah pegawai " + wages + " rupiah. Sisa uang " + money + " rupiah.");
+    day_number++;
+    sales_today = 0;
+    cooked_portions = 0;
+    play_sound(11);
+    say("Hari baru dimulai. Warung siap dibuka kembali.");
+}
+
+void handle_enter() {
+    play_sound(1);
+    if (mode == 0) {
+        if (selection == 0) { start_business(); return; }
+        if (selection == 1) { mode = 2; selection = 0; say("Menu belanja dibuka."); announce_menu(); return; }
+        if (selection == 2) { mode = 3; selection = 0; say("Menu pegawai dibuka."); announce_menu(); return; }
+        if (selection == 3) { mode = 4; selection = 0; say("Menu peningkatan usaha dibuka."); announce_menu(); return; }
+        if (selection == 4) { show_business_status(); return; }
+        if (selection == 5) { save_game(); return; }
+        if (selection == 6) { load_game(); if (in_business) { mode = 1; selection = 0; } return; }
+        if (selection == 7) { mode = 5; selection = 0; say("Pengaturan suara dibuka."); announce_menu(); return; }
+        if (selection == 8) { say("Terima kasih sudah bermain Bakso Seller Simulator."); running = false; return; }
+    } else if (mode == 1) {
+        if (selection == 0) {
+            if (customer_waiting) say("Pesanan pelanggan adalah " + customer_order + " porsi.");
+            else say("Tidak ada pesanan yang sedang menunggu.");
+        } else if (selection == 1) cook_one_portion();
+        else if (selection == 2) serve_customer();
+        else if (selection == 3) call_customer();
+        else if (selection == 4) show_inventory();
+        else if (selection == 5) { mode = 2; selection = 0; say("Menu belanja dibuka."); announce_menu(); return; }
+        else if (selection == 6) finish_day();
+        else if (selection == 7) { mode = 0; selection = 0; say("Kembali ke menu utama."); announce_menu(); return; }
+    } else if (mode == 2) {
+        if (selection == 0) buy_ingredients();
+        else if (selection == 1) buy_equipment();
+        else { mode = in_business ? 1 : 0; selection = 0; say("Kembali."); announce_menu(); return; }
+    } else if (mode == 3) {
+        if (selection == 0) recruit_staff();
+        else if (selection == 1) say("Jumlah pegawai saat ini " + staff_count + ". Upah setiap pegawai lima ribu rupiah per hari.");
+        else { mode = 0; selection = 0; say("Kembali ke menu utama."); announce_menu(); return; }
+    } else if (mode == 4) {
+        if (selection == 0) upgrade_equipment();
+        else if (selection == 1) say("Tingkat peralatan saat ini " + equipment_level + ".");
+        else { mode = 0; selection = 0; say("Kembali ke menu utama."); announce_menu(); return; }
+    } else if (mode == 5) {
+        if (selection == 0) {
+            sound_enabled = !sound_enabled;
+            say(sound_enabled ? "Efek suara dinyalakan." : "Efek suara dimatikan.");
+        } else { mode = 0; selection = 0; say("Kembali ke menu utama."); announce_menu(); return; }
+    }
+}
+
+void load_sounds() {
+    a_menu = s_menu.load("assets/menu.mp3");
+    a_select = s_select.load("assets/select.mp3");
+    a_boiling = s_boiling.load("assets/boiling.mp3");
+    a_cooking = s_cooking.load("assets/cooking.mp3");
+    a_customer = s_customer.load("assets/customer.mp3");
+    a_door = s_door.load("assets/door.mp3");
+    a_eating = s_eating.load("assets/eating.mp3");
+    a_cash = s_cash.load("assets/cash.mp3");
+    a_buy = s_buy.load("assets/buy.mp3");
+    a_staff = s_staff.load("assets/staff.mp3");
+    a_busy = s_busy.load("assets/busy.mp3");
+    a_morning = s_morning.load("assets/morning.mp3");
+}
+
+void close_sounds() {
+    s_menu.close(); s_select.close(); s_boiling.close(); s_cooking.close();
+    s_customer.close(); s_door.close(); s_eating.close(); s_cash.close();
+    s_buy.close(); s_staff.close(); s_busy.close(); s_morning.close();
+}
+
+void main() {
+    show_window("Bakso Seller Simulator - Prototype 0.2");
+    wait(50);
+    load_sounds();
+    say("Selamat datang di Bakso Seller Simulator versi 0.2. Game simulasi usaha bakso berbasis audio. Gunakan panah atas dan bawah untuk memilih, Enter untuk menjalankan, B untuk membuka belanja, dan Escape untuk kembali.");
+    wait(900);
+    play_sound(0);
+    announce_menu();
+
+    while (running) {
+        wait(5);
+        if (key_pressed(KEY_ESCAPE)) {
+            if (mode != 0) {
+                mode = (mode == 2 && in_business) ? 1 : 0;
+                selection = 0;
+                say("Kembali. " + menu_name(selection));
+            } else {
+                say("Keluar dari permainan.");
+                running = false;
+            }
+            continue;
+        }
+        if (key_pressed(KEY_B)) {
+            mode = 2;
+            selection = 0;
+            say("Menu belanja dibuka.");
+            announce_menu();
+            continue;
+        }
+        if (key_pressed(KEY_UP)) {
+            selection--;
+            if (selection < 0) selection = menu_count() - 1;
+            play_sound(0);
+            announce_menu();
+            continue;
+        }
+        if (key_pressed(KEY_DOWN)) {
+            selection++;
+            if (selection >= menu_count()) selection = 0;
+            play_sound(0);
+            announce_menu();
+            continue;
+        }
+        if (key_pressed(KEY_RETURN)) handle_enter();
+    }
+    close_sounds();
+}
